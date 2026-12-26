@@ -334,6 +334,10 @@ def apply_groove(
     parameter was previously accepted, documented, and completely ignored.)*
     """
 
+    for name, value in (("quantize", quantize), ("random", random), ("amount", amount)):
+        if not 0.0 <= value <= 1.0:
+            raise ValueError(f"{name} must be in [0, 1], got {value}.")
+
     if random > _EPS and seed is None:
         raise ValueError(
             "random > 0 requires an explicit seed (same input + same seed → "
@@ -382,8 +386,8 @@ def apply_groove(
         pitch = event.pitch if v_out == v_in else replace(event.pitch, velocity=v_out)
         new_events.append(replace(event, onset=t_out, pitch=pitch))
 
-    grooved = Sequence(
-        events=tuple(sorted(new_events, key=lambda e: (e.onset, e.pitch.midi))),
+    grooved = Sequence.from_events(
+        new_events,
         tempo=sequence.tempo,
         meter=sequence.meter,
     )
