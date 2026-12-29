@@ -99,10 +99,12 @@ class DrumPatternAnalysis:
 def _percussion_voices(sequence: Sequence) -> tuple[list, bool]:
     """Voices on MIDI channel 10 (label ``…c9``); else every voice, flagged."""
 
-    voices = list(sequence.voices()) or [None]
+    voices: list = list(sequence.voices())
     channel_10 = [v for v in voices if isinstance(v, str) and v.endswith("c9")]
     if channel_10:
         return channel_10, True
+    if any(event.voice is None for event in sequence.events):
+        voices.append(None)
     return voices, False
 
 
@@ -117,13 +119,18 @@ def drum_pattern_analysis(
     ``voice`` restricts to one part; by default the MIDI-channel-10 voices are
     used (or every voice, with ``channel_10_detected=False``, when none exist).
     ``patterns`` overrides the shipped named library (a list of payload dicts).
-    Raises on an empty sequence — no material, no analysis.
+    Raises on an empty sequence or an explicit voice absent from the sequence.
     """
 
     if not sequence.events:
         raise ValueError("drum_pattern_analysis needs a non-empty sequence.")
 
     if voice is not None:
+        voices = sequence.voices()
+        if voice not in voices:
+            raise ValueError(
+                f"Voice {voice!r} not present (voices: {list(voices) or 'none'})."
+            )
         selected, detected = [voice], (isinstance(voice, str) and voice.endswith("c9"))
     else:
         selected, detected = _percussion_voices(sequence)
